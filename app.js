@@ -56,7 +56,19 @@ class WebGLOrb {
 
         if (this.projectionMatrix) {
             const aspect = this.canvas.width / this.canvas.height;
-            mat4App.perspective(this.projectionMatrix, 45 * Math.PI / 180, aspect, 0.1, 100);
+
+            // Base vertical FOV for desktop/landscape
+            let fov = 45;
+
+            // On narrow screens (portrait), we need to increase vertical FOV 
+            // to keep the orb fully visible horizontally.
+            if (aspect < 1.0) {
+                // Calculation to maintain a constant horizontal FOV
+                const hfov = 45 * Math.PI / 180;
+                fov = (2 * Math.atan(Math.tan(hfov / 2) / aspect)) * 180 / Math.PI;
+            }
+
+            mat4App.perspective(this.projectionMatrix, fov * Math.PI / 180, aspect, 0.1, 100);
         }
     }
 
@@ -147,49 +159,74 @@ class WebGLOrb {
     }
 
     setupEventListeners() {
-        this.canvas.addEventListener('click', () => {
-            if (this.isMouseOver) {
-                this.currentPalette = (this.currentPalette + 1) % this.palettes.length;
-                this.targetColorA = [...this.palettes[this.currentPalette].colorA];
-                this.targetColorB = [...this.palettes[this.currentPalette].colorB];
+        this.canvas.addEventListener('mousemove', (e) => this.handleMove(e.clientX, e.clientY));
 
-                const name = this.palettes[this.currentPalette].name;
-                const c = this.targetColorA;
-                const colorString = `rgb(${c[0] * 255}, ${c[1] * 255}, ${c[2] * 255})`;
-
-                document.getElementById('palette-name').textContent = name;
-                document.getElementById('palette-name').style.color = colorString;
-
-                // Update the h3 heading color to match the orb
-                const heading = document.querySelector('#info h3');
-                if (heading) {
-                    heading.style.background = `linear-gradient(135deg, ${colorString} 0%, ${colorString} 100%)`;
-                    heading.style.webkitBackgroundClip = 'text';
-                    heading.style.backgroundClip = 'text';
-                }
+        this.canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                this.handleMove(e.touches[0].clientX, e.touches[0].clientY);
+                // Also trigger click-like behavior on touch
+                this.handleClick();
             }
-        });
+        }, { passive: false });
 
-        this.canvas.addEventListener('mousemove', (e) => {
-            const rect = this.canvas.getBoundingClientRect();
-            const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-            const y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-            const distance = Math.sqrt(x * x + y * y);
-
-            if (distance < 0.4) {
-                this.isMouseOver = true;
-                this.canvas.classList.add('hovering');
-                this.cursorPosition = [x * 5, y * 5, 0];
-            } else {
-                this.isMouseOver = false;
-                this.canvas.classList.remove('hovering');
+        this.canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                this.handleMove(e.touches[0].clientX, e.touches[0].clientY);
+                e.preventDefault();
             }
-        });
+        }, { passive: false });
 
         this.canvas.addEventListener('mouseleave', () => {
             this.isMouseOver = false;
             this.canvas.classList.remove('hovering');
         });
+
+        this.canvas.addEventListener('click', () => this.handleClick());
+
+        this.canvas.addEventListener('touchend', () => {
+            this.isMouseOver = false;
+            this.canvas.classList.remove('hovering');
+        });
+    }
+
+    handleClick() {
+        if (!this.isMouseOver) return;
+
+        this.currentPalette = (this.currentPalette + 1) % this.palettes.length;
+        this.targetColorA = [...this.palettes[this.currentPalette].colorA];
+        this.targetColorB = [...this.palettes[this.currentPalette].colorB];
+
+        const name = this.palettes[this.currentPalette].name;
+        const c = this.targetColorA;
+        const colorString = `rgb(${c[0] * 255}, ${c[1] * 255}, ${c[2] * 255})`;
+
+        document.getElementById('palette-name').textContent = name;
+        document.getElementById('palette-name').style.color = colorString;
+
+        // Update the h3 heading color to match the orb
+        const heading = document.querySelector('#info h3');
+        if (heading) {
+            heading.style.background = `linear-gradient(135deg, ${colorString} 0%, ${colorString} 100%)`;
+            heading.style.webkitBackgroundClip = 'text';
+            heading.style.backgroundClip = 'text';
+        }
+    }
+
+    handleMove(clientX, clientY) {
+        const rect = this.canvas.getBoundingClientRect();
+        const x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        const y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        const distance = Math.sqrt(x * x + y * y);
+
+        // Increased interaction radius a bit for better mobile feel
+        if (distance < 0.6) {
+            this.isMouseOver = true;
+            this.canvas.classList.add('hovering');
+            this.cursorPosition = [x * 5, y * 5, 0];
+        } else {
+            this.isMouseOver = false;
+            this.canvas.classList.remove('hovering');
+        }
     }
 
     lerp(a, b, t) { return a + (b - a) * t; }

@@ -7,12 +7,13 @@ A stunning interactive 3D orb built with WebGL, featuring smooth animations, dyn
 - **Interactive 3D Orb** - Smooth WebGL-rendered sphere with organic deformations
 - **4 Color Palettes** - Cyan, Violet, Gold, and Crimson themes
 - **Mouse Interactions** - Hover effects and click to change colors
+- **Multi-device Support** - Optimized for Desktop and Mobile (supports Touch)
+- **Responsive FOV** - Dynamic camera adjustment for portrait and landscape screens
 - **Smooth Animations** - Continuous rotation and floating motion
-- **Responsive Design** - Works on all screen sizes
 
 ## 🚀 Live Demo
 
-[View Live Demo](https://your-deployment-url.vercel.app)
+[View Live Demo](https://lumina-sphere.vercel.app/)
 
 ## 📁 Project Structure
 
